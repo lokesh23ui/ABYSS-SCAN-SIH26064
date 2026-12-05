@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
-import { Play, Save, Cpu, FileCode2 } from 'lucide-react';
-import { apiFetch, AuthUser } from '../services/api';
+import { Play, Save, Cpu, FileCode2, Loader2 } from 'lucide-react';
+import { apiFetch, AuthUser, SharedHardwareConfig } from '../services/api';
 
 interface BenchResult {
   scenario: string;
@@ -31,22 +31,36 @@ interface BenchResult {
   }>;
 }
 
-export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user }) => {
+export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null; hwConfig: SharedHardwareConfig }> = ({ user, hwConfig }) => {
   const [scenario, setScenario] = useState('conductive_target');
-  const [freqHz, setFreqHz] = useState(500);
+  const [freqHz, setFreqHz] = useState(hwConfig.tx_frequency_hz);
   const [supplyV, setSupplyV] = useState(12.8);
   const [blankingUs, setBlankingUs] = useState(80);
   const [result, setResult] = useState<BenchResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
   const [spiceText, setSpiceText] = useState('');
   const [fwText, setFwText] = useState('');
   const [showCode, setShowCode] = useState<'none' | 'spice' | 'firmware'>('none');
 
+  useEffect(() => {
+    setFreqHz(hwConfig.tx_frequency_hz);
+  }, [hwConfig.tx_frequency_hz]);
+
   const runBench = async (sc = scenario, f = freqHz, v = supplyV, blk = blankingUs) => {
-    const res = await apiFetch<BenchResult>('/api/sim/circuit', {
-      method: 'POST',
-      body: JSON.stringify({ scenario: sc, freq_hz: f, supply_v: v, blanking_us: blk }),
-    });
-    setResult(res);
+    setLoading(true);
+    setErr('');
+    try {
+      const res = await apiFetch<BenchResult>('/api/sim/circuit', {
+        method: 'POST',
+        body: JSON.stringify({ scenario: sc, freq_hz: f, supply_v: v, blanking_us: blk }),
+      });
+      setResult(res);
+    } catch (e: unknown) {
+      setErr((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -59,9 +73,9 @@ export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
         <div>
-          <h2 className="text-lg font-display font-semibold text-cyan-300">Electronic Test Bench — TX Driver, Blanking & RX AFE Simulation</h2>
+          <h2 className="text-lg font-display font-semibold text-cyan-300">Electronic Test Bench — TX Driver, Blanking &amp; RX AFE Simulation</h2>
           <p className="text-xs text-slate-400">
-            Numerical ODE & stage-transfer solver matching `hardware/spice/abyss_scan_tx_rx.cir` (separated clearly from 3D EM physics).
+            Synchronized with Sensor Configuration ({hwConfig.tx_frequency_hz} Hz TX, {hwConfig.rx_gain_total}x RX gain). Matches `hardware/spice/abyss_scan_tx_rx.cir`.
           </p>
         </div>
         <div className="flex gap-2">
@@ -80,7 +94,6 @@ export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user
         </div>
       </div>
 
-      {/* Controls */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-3 bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-xs">
         <div>
           <label className="text-slate-400 block mb-1">Test Scenario</label>
@@ -112,12 +125,16 @@ export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user
         <div className="flex items-end">
           <button
             onClick={() => runBench()}
-            className="w-full py-2 px-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold inline-flex items-center justify-center gap-1.5"
+            disabled={loading}
+            className="w-full py-2 px-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-semibold inline-flex items-center justify-center gap-1.5"
           >
-            <Play className="w-4 h-4" /> Simulate Circuit
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+            {loading ? 'Simulating...' : 'Simulate Circuit'}
           </button>
         </div>
       </div>
+
+      {err && <div className="bg-red-950/60 border border-red-700/60 rounded-xl p-3 text-xs text-red-200 font-mono">Simulation Error: {err}</div>}
 
       {showCode !== 'none' && (
         <pre className="bg-slate-950 border border-cyan-900/50 rounded-xl p-4 text-[11px] font-mono text-cyan-200 overflow-x-auto max-h-72">
@@ -137,7 +154,7 @@ export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user
               <div className="text-lg font-mono font-bold text-cyan-300">{result.summary.filtered_rms_mv} mV</div>
             </div>
             <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-              <div className="text-slate-400">ADS1256 Peak Codes</div>
+              <div className="text-slate-400">ADS1256 Peak Counts</div>
               <div className="text-lg font-mono font-bold text-emerald-400">{result.summary.adc_peak_counts.toLocaleString()}</div>
             </div>
             <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
@@ -152,7 +169,7 @@ export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
-              <h3 className="text-sm font-semibold text-cyan-200 mb-2">Transmitter Stage: MCPWM Gate & Coil Current (A)</h3>
+              <h3 className="text-sm font-semibold text-cyan-200 mb-2">Transmitter Stage: Gate Drive &amp; Coil Current (A)</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={result.waveforms}>
@@ -169,7 +186,7 @@ export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user
             </div>
 
             <div className="bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
-              <h3 className="text-sm font-semibold text-cyan-200 mb-2">Receiver Chain: INA826 (40dB) & OPA2376 Filtered ADC Input (V)</h3>
+              <h3 className="text-sm font-semibold text-cyan-200 mb-2">Receiver Chain: Amplifier &amp; Filtered ADC Input (V)</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={result.waveforms}>
@@ -194,33 +211,35 @@ export const ElectronicsBenchPage: React.FC<{ user: AuthUser | null }> = ({ user
   );
 };
 
-export const SensorConfigPage: React.FC<{ user: AuthUser | null }> = ({ user }) => {
-  const [cfg, setCfg] = useState({
-    tx_frequency_hz: 500,
-    tx_current_a: 1.8,
-    tx_turns: 120,
-    tx_radius_m: 0.074,
-    rx_turns: 280,
-    rx_radius_m: 0.05,
-    rx_gain_total: 1000,
-    sensor_altitude_m: 1.2,
-    operating_depth_m: 250,
-    pressure_sensor_type: 'Keller 7LD-100bar',
-    battery_capacity_wh: 76.8,
-  });
+export const SensorConfigPage: React.FC<{
+  user: AuthUser | null;
+  hwConfig: SharedHardwareConfig;
+  onConfigSaved: (next: SharedHardwareConfig) => void;
+}> = ({ user, hwConfig, onConfigSaved }) => {
+  const [cfg, setCfg] = useState<SharedHardwareConfig>(hwConfig);
+  const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [isErr, setIsErr] = useState(false);
 
   useEffect(() => {
-    apiFetch<typeof cfg>('/api/hardware/config').then(setCfg).catch(() => {});
-  }, []);
+    setCfg(hwConfig);
+  }, [hwConfig]);
+
+  const canEdit = Boolean(user && ['Administrator', 'Hardware Design Engineer', 'Survey Operator'].includes(user.role));
 
   const saveCfg = async () => {
+    setSaving(true);
     setMsg('');
+    setIsErr(false);
     try {
       await apiFetch('/api/hardware/config', { method: 'PUT', body: JSON.stringify(cfg) });
-      setMsg('Hardware sensor configuration persisted to database.');
+      onConfigSaved(cfg);
+      setMsg('Confirmed: Hardware configuration saved to database and synchronized across EM, Circuit, Power & Pressure modules.');
     } catch (e: unknown) {
-      setMsg(`Save blocked: ${(e as Error).message}`);
+      setIsErr(true);
+      setMsg(`Save failed: ${(e as Error).message}`);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -229,7 +248,8 @@ export const SensorConfigPage: React.FC<{ user: AuthUser | null }> = ({ user }) 
       <div className="bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
         <h2 className="text-lg font-display font-semibold text-cyan-300">Sensor Hardware Configuration</h2>
         <p className="text-xs text-slate-400">
-          Updates the virtual prototype parameters stored in PostgreSQL/DB. {user?.role === 'Viewer' ? 'Viewer role is read-only.' : ''}
+          Shared physical parameters feeding the EM forward model, test bench, power endurance calculator, and pressure model.
+          {!user ? ' Sign in as Hardware Engineer, Operator, or Administrator to save changes.' : user.role === 'Viewer' ? ' Viewer role is read-only.' : ''}
         </p>
       </div>
 
@@ -246,14 +266,14 @@ export const SensorConfigPage: React.FC<{ user: AuthUser | null }> = ({ user }) 
         ].map(([lbl, key, min, max, step]) => (
           <div key={key as string}>
             <label className="text-slate-400 block mb-1">
-              {lbl}: <span className="text-cyan-300 font-mono">{String(cfg[key as keyof typeof cfg])}</span>
+              {lbl}: <span className="text-cyan-300 font-mono">{String(cfg[key as keyof SharedHardwareConfig])}</span>
             </label>
             <input
               type="range"
               min={min as number}
               max={max as number}
               step={step as number}
-              value={Number(cfg[key as keyof typeof cfg])}
+              value={Number(cfg[key as keyof SharedHardwareConfig])}
               onChange={(e) => setCfg((prev) => ({ ...prev, [key as string]: Number(e.target.value) }))}
               className="w-full accent-cyan-400"
             />
@@ -272,15 +292,16 @@ export const SensorConfigPage: React.FC<{ user: AuthUser | null }> = ({ user }) 
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={saveCfg}
-          disabled={!user || user.role === 'Viewer'}
+          disabled={!canEdit || saving}
           className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 font-semibold text-xs inline-flex items-center gap-2"
         >
-          <Save className="w-4 h-4" /> Save Configuration
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {saving ? 'Saving to Database...' : 'Save Configuration'}
         </button>
-        {msg && <span className="text-xs font-mono text-cyan-300">{msg}</span>}
+        {msg && <span className={`text-xs font-mono ${isErr ? 'text-red-400' : 'text-emerald-300'}`}>{msg}</span>}
       </div>
     </div>
   );

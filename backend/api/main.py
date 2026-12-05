@@ -334,6 +334,35 @@ def get_firmware():
         return {"filename": "abyss_scan_firmware.ino", "content": f.read()}
 
 
+@app.get("/api/hardware/files-status")
+def hardware_files_status():
+    file_defs = {
+        "ABYSS_SCAN_Assembly.FCStd": ("cad/ABYSS_SCAN_Assembly.FCStd", "Validated", "Generated & exported via FreeCAD 1.1.4"),
+        "ABYSS_SCAN_Assembly.step": ("cad/ABYSS_SCAN_Assembly.step", "Validated", "Exported via FreeCAD 1.1.4 (5,230 STEP entities)"),
+        "ABYSS_SCAN_Assembly.stl": ("cad/ABYSS_SCAN_Assembly.stl", "Validated", "Tessellated 3D mesh via FreeCAD 1.1.4"),
+        "ABYSS_SCAN_Assembly.glb": ("cad/ABYSS_SCAN_Assembly.glb", "Validated", "Color-coded multi-node glTF binary via trimesh"),
+        "ABYSS_SCAN_Mechanical_Drawing.svg": ("drawings/ABYSS_SCAN_Mechanical_Drawing.svg", "Available", "Dimensioned cross-section & callout drawing"),
+        "ABYSS_SCAN.kicad_pro": ("kicad/ABYSS_SCAN.kicad_pro", "Needs Review", "KiCad 8 project settings (open in KiCad GUI before fab)"),
+        "ABYSS_SCAN.kicad_sch": ("kicad/ABYSS_SCAN.kicad_sch", "Needs Review", "31 symbols, 160/160 pins mapped (PASS_STRUCTURAL)"),
+        "ABYSS_SCAN.kicad_pcb": ("kicad/ABYSS_SCAN.kicad_pcb", "Needs Review", "4-layer 120x95mm PCB, 35 footprints, 178 segments (PASS_STRUCTURAL)"),
+        "ABYSS_SCAN_Pin_Mapping.csv": ("wiring/ABYSS_SCAN_Pin_Mapping.csv", "Available", "51 color-coded pin-to-pin wiring connections"),
+        "ABYSS_SCAN_BOM.csv": ("bom/ABYSS_SCAN_BOM.csv", "Available", "24-item datasheet-referenced BOM with indicative estimates"),
+    }
+    out = []
+    for fname, (rel, st, note) in file_defs.items():
+        abs_p = os.path.join(HARDWARE_DIR, rel)
+        exists = os.path.exists(abs_p)
+        out.append({
+            "filename": fname,
+            "exists": exists,
+            "size_bytes": os.path.getsize(abs_p) if exists else 0,
+            "status": st if exists else "Not Yet Generated",
+            "note": note,
+            "download_url": f"/api/hardware/cad-file/{fname}",
+        })
+    return {"files": out}
+
+
 @app.get("/api/hardware/cad-file/{filename}")
 def download_cad_file(filename: str):
     allowed = {

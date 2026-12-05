@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Play, Pause, RotateCcw, Anchor, Download, Map as MapIcon, PlusCircle } from 'lucide-react';
+import { Play, Pause, RotateCcw, Anchor, Download, Map as MapIcon, PlusCircle, Loader2, Search } from 'lucide-react';
 import { Deployment3D } from '../3d/Deployment3D';
 import { SeafloorMap3D, AnomalyMarker } from '../3d/SeafloorMap3D';
-import { apiFetch, apiUrl, AuthUser } from '../services/api';
+import { apiFetch, apiUrl, AuthUser, SharedHardwareConfig } from '../services/api';
 
-/* ==================== DEPLOYMENT SIMULATOR ==================== */
 const DEPLOY_PHASES = [
   'Mission Preparation',
   'Sensor Release',
@@ -21,14 +20,18 @@ const DEPLOY_PHASES = [
   'Deck Data Download',
 ];
 
-export const DeploymentSimPage: React.FC = () => {
-  const [targetDepth, setTargetDepth] = useState(250);
+export const DeploymentSimPage: React.FC<{ hwConfig: SharedHardwareConfig }> = ({ hwConfig }) => {
+  const [targetDepth, setTargetDepth] = useState(hwConfig.operating_depth_m);
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [running, setRunning] = useState(false);
   const [depthM, setDepthM] = useState(0);
   const [battPct, setBattPct] = useState(100);
   const [measCount, setMeasCount] = useState(0);
   const [offsetX, setOffsetX] = useState(0);
+
+  useEffect(() => {
+    setTargetDepth(hwConfig.operating_depth_m);
+  }, [hwConfig.operating_depth_m]);
 
   useEffect(() => {
     if (!running) return;
@@ -80,7 +83,7 @@ export const DeploymentSimPage: React.FC = () => {
             <Anchor className="w-5 h-5" /> Underwater Deployment &amp; Recovery Simulator
           </h2>
           <p className="text-xs text-slate-400">
-            13-stage state machine using acoustic USBL + dead-reckoning uncertainty (no underwater GPS).
+            13-stage operational sequence using modelled acoustic USBL + dead-reckoning uncertainty (underwater GPS does not exist).
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs">
@@ -118,11 +121,30 @@ export const DeploymentSimPage: React.FC = () => {
 };
 
 /* ==================== MISSION PLANNER ==================== */
-export const MissionPlannerPage: React.FC<{ user: AuthUser | null; onMissionCreated: (id: number) => void }> = ({ user, onMissionCreated }) => {
+export const MissionPlannerPage: React.FC<{
+  user: AuthUser | null;
+  hwConfig: SharedHardwareConfig;
+  onMissionCreated: (id: number) => void;
+}> = ({ user, hwConfig, onMissionCreated }) => {
   const [scenarios, setScenarios] = useState<any[]>([]);
   const [missions, setMissions] = useState<any[]>([]);
-  const [form, setForm] = useState({ name: 'SIH26064 Custom Survey Run', scenario_id: 'massive_sulphide', region_name: 'Central Indian Ridge (Synthetic)', grid_spacing_m: 16.6, survey_width_m: 100, survey_length_m: 100, tx_current_a: 1.8 });
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({
+    name: 'SIH26064 Custom Survey Run',
+    scenario_id: 'massive_sulphide',
+    region_name: 'Central Indian Ridge (Synthetic)',
+    grid_spacing_m: 16.6,
+    survey_width_m: 100,
+    survey_length_m: 100,
+    tx_current_a: hwConfig.tx_current_a,
+    freq_hz: hwConfig.tx_frequency_hz,
+  });
   const [msg, setMsg] = useState('');
+  const [isErr, setIsErr] = useState(false);
+
+  useEffect(() => {
+    setForm((p) => ({ ...p, tx_current_a: hwConfig.tx_current_a, freq_hz: hwConfig.tx_frequency_hz }));
+  }, [hwConfig.tx_current_a, hwConfig.tx_frequency_hz]);
 
   const load = () => {
     apiFetch<any[]>('/api/scenarios').then(setScenarios).catch(() => {});
@@ -130,15 +152,22 @@ export const MissionPlannerPage: React.FC<{ user: AuthUser | null; onMissionCrea
   };
   useEffect(load, []);
 
+  const canCreate = Boolean(user && user.role !== 'Viewer');
+
   const create = async () => {
+    setCreating(true);
     setMsg('');
+    setIsErr(false);
     try {
       const res = await apiFetch<{ id: number; anomaly_count: number }>('/api/missions', { method: 'POST', body: JSON.stringify(form) });
-      setMsg(`Mission #${res.id} executed & persisted (${res.anomaly_count} candidate anomalies).`);
+      setMsg(`Confirmed: Mission #${res.id} executed & persisted to database (${res.anomaly_count} candidate anomalies).`);
       load();
       onMissionCreated(res.id);
     } catch (e: unknown) {
-      setMsg(`Error: ${(e as Error).message}`);
+      setIsErr(true);
+      setMsg(`Mission error: ${(e as Error).message}`);
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -146,7 +175,7 @@ export const MissionPlannerPage: React.FC<{ user: AuthUser | null; onMissionCrea
     <div className="space-y-4">
       <div className="bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
         <h2 className="text-lg font-display font-semibold text-cyan-300">Mission Planner &amp; 15-Scenario Simulation Library</h2>
-        <p className="text-xs text-slate-400">Generate reproducible synthetic survey grids and persist telemetry to PostgreSQL/DB.</p>
+        <p className="text-xs text-slate-400">Uses active Sensor Configuration ({form.tx_current_a} A, {form.freq_hz} Hz) to generate survey grids in PostgreSQL.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-xs">
@@ -177,14 +206,15 @@ export const MissionPlannerPage: React.FC<{ user: AuthUser | null; onMissionCrea
         <div className="flex items-end">
           <button
             onClick={create}
-            disabled={!user || user.role === 'Viewer'}
+            disabled={!canCreate || creating}
             className="w-full py-2 px-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 font-semibold inline-flex items-center justify-center gap-1.5"
           >
-            <PlusCircle className="w-4 h-4" /> Execute &amp; Log Mission
+            {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlusCircle className="w-4 h-4" />}
+            {creating ? 'Simulating & Saving...' : 'Execute & Log Mission'}
           </button>
         </div>
       </div>
-      {msg && <div className="text-xs font-mono text-cyan-300">{msg}</div>}
+      {msg && <div className={`text-xs font-mono ${isErr ? 'text-red-400' : 'text-emerald-300'}`}>{msg}</div>}
 
       <div className="bg-slate-950/80 border border-slate-800 rounded-xl overflow-x-auto">
         <table className="w-full text-left text-xs font-mono">
@@ -218,7 +248,7 @@ export const MissionPlannerPage: React.FC<{ user: AuthUser | null; onMissionCrea
   );
 };
 
-/* ==================== 3D SEAFLOOR MAPPING STUDIO ==================== */
+/* ==================== 3D & 2D SEAFLOOR MAPPING STUDIO ==================== */
 export const SeafloorMappingPage: React.FC<{ missionId: number; onChangeMission: (id: number) => void }> = ({ missionId, onChangeMission }) => {
   const [missions, setMissions] = useState<any[]>([]);
   const [detail, setDetail] = useState<any>(null);
@@ -226,6 +256,7 @@ export const SeafloorMappingPage: React.FC<{ missionId: number; onChangeMission:
   const [showGrid, setShowGrid] = useState(true);
   const [showTrack, setShowTrack] = useState(true);
   const [showAnom, setShowAnom] = useState(true);
+  const [viewDim, setViewDim] = useState<'3D' | '2D'>('3D');
   const [selectedAnom, setSelectedAnom] = useState<AnomalyMarker | null>(null);
 
   useEffect(() => {
@@ -240,24 +271,32 @@ export const SeafloorMappingPage: React.FC<{ missionId: number; onChangeMission:
     }).catch(() => {});
   }, [missionId]);
 
+  const records = detail?.records || [];
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
         <div>
           <h2 className="text-lg font-display font-semibold text-cyan-300 flex items-center gap-2">
-            <MapIcon className="w-5 h-5" /> 3D Seafloor Mapping Studio
+            <MapIcon className="w-5 h-5" /> 3D &amp; 2D Seafloor Mapping Studio
           </h2>
-          <p className="text-xs text-slate-400">Rendered directly from active survey simulation telemetry. Click orange anomaly spheres to inspect interpretation.</p>
+          <p className="text-xs text-slate-400">Generated from live database survey telemetry. Click anomaly beacons to inspect mineral interpretation.</p>
         </div>
-        <select
-          value={missionId}
-          onChange={(e) => onChangeMission(Number(e.target.value))}
-          className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100"
-        >
-          {missions.map((m) => (
-            <option key={m.id} value={m.id}>#{m.id}: {m.name}</option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-lg overflow-hidden border border-slate-700 text-xs">
+            <button onClick={() => setViewDim('3D')} className={`px-3 py-1.5 ${viewDim === '3D' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300'}`}>3D Terrain</button>
+            <button onClick={() => setViewDim('2D')} className={`px-3 py-1.5 ${viewDim === '2D' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300'}`}>2D Heatmap</button>
+          </div>
+          <select
+            value={missionId}
+            onChange={(e) => onChangeMission(Number(e.target.value))}
+            className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100"
+          >
+            {missions.map((m) => (
+              <option key={m.id} value={m.id}>#{m.id}: {m.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-4 bg-slate-900/60 border border-slate-800 rounded-xl p-3 text-xs">
@@ -272,10 +311,10 @@ export const SeafloorMappingPage: React.FC<{ missionId: number; onChangeMission:
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-8">
-          {detail && (
+          {detail && viewDim === '3D' && (
             <SeafloorMap3D
               terrain={detail.mission.summary.terrain_grid || []}
-              records={detail.records || []}
+              records={records}
               anomalies={detail.mission.summary.anomalies || []}
               verticalExaggeration={exag}
               showGrid={showGrid}
@@ -283,6 +322,31 @@ export const SeafloorMappingPage: React.FC<{ missionId: number; onChangeMission:
               showAnomalies={showAnom}
               onSelectAnomaly={setSelectedAnom}
             />
+          )}
+          {detail && viewDim === '2D' && (
+            <div className="bg-[#020a14] border border-cyan-900/50 rounded-xl p-4 h-[460px] flex items-center justify-center">
+              <svg viewBox="-5 -5 110 110" className="w-full h-full max-w-[440px]">
+                <rect x="0" y="0" width="100" height="100" fill="#061224" stroke="#164e63" strokeWidth="0.6" />
+                {records.map((r: any) => {
+                  const intensity = Math.min(1, r.em_apparent_cond / 4.5);
+                  const fill = intensity > 0.55 ? '#f97316' : intensity > 0.25 ? '#eab308' : '#0ea5e9';
+                  return <circle key={r.sample_idx} cx={r.x_m} cy={r.y_m} r={4.5} fill={fill} fillOpacity={0.35 + intensity * 0.55} />;
+                })}
+                {(detail.mission.summary.anomalies || []).map((a: AnomalyMarker) => (
+                  <circle
+                    key={a.sample_idx}
+                    cx={a.x_m}
+                    cy={a.y_m}
+                    r={2.5}
+                    fill="#ffffff"
+                    stroke="#f97316"
+                    strokeWidth={1.2}
+                    className="cursor-pointer"
+                    onClick={() => setSelectedAnom(a)}
+                  />
+                ))}
+              </svg>
+            </div>
           )}
         </div>
         <div className="lg:col-span-4 bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4 space-y-3 text-xs">
@@ -312,6 +376,7 @@ export const SeafloorMappingPage: React.FC<{ missionId: number; onChangeMission:
 export const DataLoggerPage: React.FC<{ missionId: number; onChangeMission: (id: number) => void }> = ({ missionId, onChangeMission }) => {
   const [missions, setMissions] = useState<any[]>([]);
   const [records, setRecords] = useState<any[]>([]);
+  const [onlyAnomalies, setOnlyAnomalies] = useState(false);
 
   useEffect(() => {
     apiFetch<any[]>('/api/missions').then(setMissions).catch(() => {});
@@ -320,21 +385,27 @@ export const DataLoggerPage: React.FC<{ missionId: number; onChangeMission: (id:
     apiFetch<any>(`/api/missions/${missionId}`).then((d) => setRecords(d.records || [])).catch(() => {});
   }, [missionId]);
 
+  const displayed = onlyAnomalies ? records.filter((r) => r.anomaly_score >= 0.42) : records;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
         <div>
           <h2 className="text-lg font-display font-semibold text-cyan-300">MicroSD &amp; Database Telemetry Logger</h2>
-          <p className="text-xs text-slate-400">Synthetic survey packets matching ESP32-S3 SPI3 log format.</p>
+          <p className="text-xs text-slate-400">Synthetic survey packets matching ESP32-S3 SPI3 log format ({displayed.length} rows shown).</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs flex items-center gap-1.5 mr-2 text-slate-300">
+            <input type="checkbox" checked={onlyAnomalies} onChange={(e) => setOnlyAnomalies(e.target.checked)} className="accent-cyan-400" />
+            <Search className="w-3.5 h-3.5" /> Anomalies Only
+          </label>
           <select value={missionId} onChange={(e) => onChangeMission(Number(e.target.value))} className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
             {missions.map((m) => <option key={m.id} value={m.id}>#{m.id}: {m.name}</option>)}
           </select>
-          <a href={apiUrl(`/api/missions/${missionId}/export/csv`)} className="px-3 py-1.5 rounded-lg bg-cyan-600 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5">
+          <a href={apiUrl(`/api/missions/${missionId}/export/csv`)} download={`ABYSS_SCAN_Mission_${missionId}.csv`} className="px-3 py-1.5 rounded-lg bg-cyan-600 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5" /> CSV
           </a>
-          <a href={apiUrl(`/api/missions/${missionId}/export/json`)} className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-cyan-200 inline-flex items-center gap-1.5">
+          <a href={apiUrl(`/api/missions/${missionId}/export/json`)} download={`ABYSS_SCAN_Mission_${missionId}.json`} className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-cyan-200 inline-flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5" /> JSON
           </a>
         </div>
@@ -358,7 +429,7 @@ export const DataLoggerPage: React.FC<{ missionId: number; onChangeMission: (id:
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
-            {records.map((r) => (
+            {displayed.map((r) => (
               <tr key={r.sample_idx} className={r.anomaly_score >= 0.42 ? 'bg-orange-950/30' : 'hover:bg-slate-900/50'}>
                 <td className="p-2 text-slate-400">{r.sample_idx}</td>
                 <td className="p-2">{r.x_m}, {r.y_m}</td>

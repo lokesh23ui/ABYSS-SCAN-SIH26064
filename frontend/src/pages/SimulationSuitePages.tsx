@@ -1,28 +1,47 @@
 import React, { useEffect, useState } from 'react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, ReferenceLine } from 'recharts';
 import { Activity, Compass, Waves, Gem } from 'lucide-react';
-import { apiFetch } from '../services/api';
+import { apiFetch, SharedHardwareConfig } from '../services/api';
 
 /* ==================== EM SIGNAL ANALYSIS ==================== */
-export const EmAnalysisPage: React.FC = () => {
+export const EmAnalysisPage: React.FC<{ hwConfig: SharedHardwareConfig }> = ({ hwConfig }) => {
   const [params, setParams] = useState({
-    tx_current_a: 1.8,
-    freq_hz: 500,
+    tx_radius_m: hwConfig.tx_radius_m,
+    tx_turns: hwConfig.tx_turns,
+    tx_current_a: hwConfig.tx_current_a,
+    rx_radius_m: hwConfig.rx_radius_m,
+    rx_turns: hwConfig.rx_turns,
+    rx_gain: hwConfig.rx_gain_total,
+    freq_hz: hwConfig.tx_frequency_hz,
     target_conductivity_sm: 5.5,
     background_conductivity_sm: 0.15,
     target_radius_m: 6.0,
     target_burial_depth_m: 1.5,
     seawater_conductivity_sm: 3.3,
-    sensor_altitude_m: 1.2,
+    sensor_altitude_m: hwConfig.sensor_altitude_m,
     env_noise_uv: 12.0,
   });
   const [res, setRes] = useState<any>(null);
+
+  useEffect(() => {
+    setParams((prev) => ({
+      ...prev,
+      tx_radius_m: hwConfig.tx_radius_m,
+      tx_turns: hwConfig.tx_turns,
+      tx_current_a: hwConfig.tx_current_a,
+      rx_radius_m: hwConfig.rx_radius_m,
+      rx_turns: hwConfig.rx_turns,
+      rx_gain: hwConfig.rx_gain_total,
+      freq_hz: hwConfig.tx_frequency_hz,
+      sensor_altitude_m: hwConfig.sensor_altitude_m,
+    }));
+  }, [hwConfig]);
 
   const run = async (p = params) => {
     const data = await apiFetch('/api/sim/em', { method: 'POST', body: JSON.stringify(p) });
     setRes(data);
   };
-  useEffect(() => { run(); }, []);
+  useEffect(() => { run(params); }, [hwConfig]);
 
   return (
     <div className="space-y-4">
@@ -31,7 +50,7 @@ export const EmAnalysisPage: React.FC = () => {
           <Waves className="w-5 h-5" /> Electromagnetic Forward Model (Modelled Sensor Response)
         </h2>
         <p className="text-xs text-slate-400">
-          Simplified quasi-static marine dipole model targeting hydrothermal sulphide conductivity anomalies (Ishizu et al., 2024; Ishizu &amp; Kasaya, 2026).
+          Linked to active Sensor Configuration ({params.tx_turns}T TX / {params.rx_turns}T RX, Gain {params.rx_gain}x). Based on simplified quasi-static dipole physics (Ishizu et al., 2024; Ishizu &amp; Kasaya, 2026).
         </p>
       </div>
 
@@ -128,9 +147,9 @@ export const EmAnalysisPage: React.FC = () => {
 };
 
 /* ==================== MAGNETIC ANALYSIS ==================== */
-export const MagneticAnalysisPage: React.FC = () => {
+export const MagneticAnalysisPage: React.FC<{ hwConfig: SharedHardwareConfig }> = ({ hwConfig }) => {
   const [moment, setMoment] = useState(850);
-  const [alt, setAlt] = useState(1.2);
+  const [alt, setAlt] = useState(hwConfig.sensor_altitude_m);
   const [txBlanked, setTxBlanked] = useState(true);
   const [res, setRes] = useState<any>(null);
 
@@ -150,7 +169,7 @@ export const MagneticAnalysisPage: React.FC = () => {
           <Compass className="w-5 h-5" /> 3-Axis Magnetic Sensing (PNI RM3100 Model)
         </h2>
         <p className="text-xs text-slate-400">
-          110 mm POM-C isolation + time-multiplexed TX blanking window prevents primary coil field saturation.
+          110 mm non-magnetic POM-C isolation + time-multiplexed TX blanking window prevents primary coil field saturation.
         </p>
       </div>
 
@@ -201,7 +220,7 @@ export const MagneticAnalysisPage: React.FC = () => {
 };
 
 /* ==================== SIGNAL PROCESSING ==================== */
-export const SignalProcessingPage: React.FC = () => {
+export const SignalProcessingPage: React.FC<{ hwConfig: SharedHardwareConfig }> = ({ hwConfig }) => {
   const [anomMv, setAnomMv] = useState(18);
   const [noiseMv, setNoiseMv] = useState(3.5);
   const [sigma, setSigma] = useState(3.0);
@@ -210,20 +229,20 @@ export const SignalProcessingPage: React.FC = () => {
   const run = async (a = anomMv, n = noiseMv, s = sigma) => {
     const data = await apiFetch('/api/sim/dsp', {
       method: 'POST',
-      body: JSON.stringify({ anomaly_amplitude_mv: a, noise_std_mv: n, threshold_sigma: s }),
+      body: JSON.stringify({ carrier_freq_hz: hwConfig.tx_frequency_hz, anomaly_amplitude_mv: a, noise_std_mv: n, threshold_sigma: s }),
     });
     setRes(data);
   };
-  useEffect(() => { run(); }, []);
+  useEffect(() => { run(); }, [hwConfig.tx_frequency_hz]);
 
   return (
     <div className="space-y-4">
       <div className="bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
         <h2 className="text-lg font-display font-semibold text-cyan-300 flex items-center gap-2">
-          <Activity className="w-5 h-5" /> Python SciPy Signal Processing Pipeline
+          <Activity className="w-5 h-5" /> Signal Processing Pipeline ({hwConfig.tx_frequency_hz} Hz Carrier)
         </h2>
         <p className="text-xs text-slate-400">
-          Detrend baseline correction → 4th-order Butterworth BPF → Hilbert envelope → Lock-in amplitude/phase → MAD anomaly thresholding → FFT spectrum.
+          Detrend baseline correction → Band-pass filtering → Analytic envelope → Lock-in amplitude/phase → MAD anomaly thresholding → FFT spectrum.
         </p>
       </div>
 
@@ -271,7 +290,7 @@ export const SignalProcessingPage: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-slate-900/70 border border-cyan-900/50 rounded-xl p-4">
-              <h3 className="text-sm font-semibold text-cyan-200 mb-2">Raw vs Filtered Envelope & Detection Threshold</h3>
+              <h3 className="text-sm font-semibold text-cyan-200 mb-2">Raw vs Filtered Envelope &amp; Detection Threshold</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={res.time_series}>
@@ -282,7 +301,7 @@ export const SignalProcessingPage: React.FC = () => {
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <ReferenceLine y={res.metrics.threshold_mv} stroke="#f97316" strokeDasharray="4 4" />
                     <Line type="monotone" dataKey="raw_mv" name="Raw Signal (mV)" stroke="#475569" dot={false} />
-                    <Line type="monotone" dataKey="envelope_mv" name="Hilbert Envelope (mV)" stroke="#22d3ee" dot={false} strokeWidth={2} />
+                    <Line type="monotone" dataKey="envelope_mv" name="Envelope (mV)" stroke="#22d3ee" dot={false} strokeWidth={2} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
