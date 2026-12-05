@@ -1,0 +1,185 @@
+/**
+ * ABYSS-SCAN (SIH26064) — 3D Hardware Component Metadata & Engineering Mapping
+ * Synchronizes 3D Viewport selection with Schematic, Pin Mapping, BOM & Simulation.
+ */
+
+export type AssemblyLayer = 'mechanical' | 'sealing' | 'electronics' | 'sensing' | 'power' | 'connectors';
+
+export interface HardwareComponentSpec {
+  id: string;
+  label: string;
+  bomRef: string;
+  layer: AssemblyLayer;
+  partNumber: string;
+  functionSummary: string;
+  dimensionsMm: string;
+  specs: string[];
+  powerRail: string;
+  commBus: string;
+  pinAssignments: string[];
+  linkedWiringViews: string[];
+}
+
+export const HARDWARE_COMPONENTS: HardwareComponentSpec[] = [
+  {
+    id: 'ESP32_S3',
+    label: 'ESP32-S3-DevKitC-1 Controller',
+    bomRef: 'U1',
+    layer: 'electronics',
+    partNumber: 'ESP32-S3-DEVKITC-1-N8R8',
+    functionSummary: 'Main autonomous controller: MCPWM TX synthesis, RX blanking gate, ADS1256 SPI2 DMA, MicroSD SPI3 logging, I2C sensor polling, RS-485 deck telemetry.',
+    dimensionsMm: '69.0 x 25.4 x 8.0 mm',
+    specs: ['Dual-core Xtensa LX7 @ 240 MHz', '8 MB Flash + 8 MB Octal PSRAM (GPIO35-37 reserved)', '3.3 V logic via TPS563200 synchronous buck'],
+    powerRail: '3V3_DIG (from U13 TPS563200)',
+    commBus: 'SPI2 (ADS1256), SPI3 (MicroSD), I2C (RM3100/Keller/DS3231/INA226), UART1 (RS-485)',
+    pinAssignments: [
+      'GPIO4/5 -> TX_PWM_A / TX_PWM_B (TC4427)',
+      'GPIO6/7 -> TX_ENABLE / RX_BLANK_GATE',
+      'GPIO8/9 -> I2C_SDA / I2C_SCL',
+      'GPIO10-14,21 -> SPI2 ADS1256 24-bit ADC',
+      'GPIO38-42 -> SPI3 MicroSD Logger',
+      'GPIO17/18/47 -> UART1 MAX3485 RS-485',
+    ],
+    linkedWiringViews: ['ESP32-to-sensor wiring', 'Complete circuit'],
+  },
+  {
+    id: 'TX_COIL',
+    label: 'EM Transmitter Coil (120T)',
+    bomRef: 'L_TX',
+    layer: 'sensing',
+    partNumber: 'ABYSS-TX-160-120T',
+    functionSummary: 'Generates primary time-varying electromagnetic field into seawater and conductive seabed formations.',
+    dimensionsMm: '160 mm OD x 136 mm ID x 22 mm H',
+    specs: ['120 turns of 22 AWG enamelled copper', 'Inductance ~4.8 mH, DC Resistance ~2.6 Ohm', 'Center-tapped push-pull excitation up to 3.2 A peak'],
+    powerRail: '12V_BUS (center tap) switched via Q1/Q2 IRLZ44N',
+    commBus: 'Analog shunt feedback via INA180A1 -> ADS1256 AIN4',
+    pinAssignments: ['J_TX.1 -> TX_COIL_A (Q1 Drain)', 'J_TX.2 -> 12V_BUS', 'J_TX.3 -> TX_COIL_B (Q2 Drain)'],
+    linkedWiringViews: ['Electromagnetic transmitter', 'Complete circuit'],
+  },
+  {
+    id: 'RX_COIL',
+    label: 'EM Receiver Coil (280T)',
+    bomRef: 'L_RX',
+    layer: 'sensing',
+    partNumber: 'ABYSS-RX-110-280T',
+    functionSummary: 'Senses weak secondary eddy-current magnetic field induced in conductive hydrothermal sulphide deposits.',
+    dimensionsMm: '110 mm OD x 92 mm ID x 18 mm H',
+    specs: ['280 turns of 28 AWG copper with copper Faraday shield', 'Inductance ~18.5 mH, DC Resistance ~14.2 Ohm', 'Protected by BAV99 clamp + TS5A3159 80us blanking switch'],
+    powerRail: 'Biased at VREF_2V5 (REF3025) for single-supply +5V_ANA chain',
+    commBus: 'TS5A3159 -> INA826 (40 dB) -> OPA2376 BPF (20 dB) -> ADS1256 AIN0',
+    pinAssignments: ['J_RX.1 -> RX_RAW+ -> U4 TS5A3159', 'J_RX.2 -> VREF_2V5'],
+    linkedWiringViews: ['Receiver amplifier', 'Complete circuit'],
+  },
+  {
+    id: 'BATTERY',
+    label: '4S2P LiFePO4 Battery Pack',
+    bomRef: 'BT1',
+    layer: 'power',
+    partNumber: 'IFR26650-4S2P-6000-BMS',
+    functionSummary: 'Primary deep-cycle energy store with integrated 4S 15A BMS, blade fuse F1, and INA226 bus telemetry.',
+    dimensionsMm: '140.0 x 75.0 x 68.0 mm',
+    specs: ['12.8 V nominal (10.0 V cutoff - 14.6 V charge)', '6.0 Ah / 76.8 Wh capacity (~65.3 Wh usable @ 85% DoD)', 'Estimated 7.5 - 11 h survey endurance depending on TX current'],
+    powerRail: 'VBAT_RAW -> F1 (10A) -> INA226 -> 12V_BUS -> TPS563200 (3.3V) & TPS7A4700 (5.0V)',
+    commBus: 'INA226 I2C (0x44) + GPIO2 resistor divider BATT_VSENSE',
+    pinAssignments: ['J_BAT.1 -> VBAT_RAW', 'J_BAT.2 -> STAR_GND'],
+    linkedWiringViews: ['Power distribution', 'Complete circuit'],
+  },
+  {
+    id: 'TX_DRIVER',
+    label: 'TX MOSFET Driver & Power Stage',
+    bomRef: 'U2, Q1, Q2, U3',
+    layer: 'electronics',
+    partNumber: 'TC4427AEPA + 2x IRLZ44NPBF + INA180A1',
+    functionSummary: 'Converts 3.3 V ESP32 MCPWM into 12 V high-current gate drive for push-pull MOSFET coil switching with flyback Schottky protection.',
+    dimensionsMm: '36.0 x 28.0 x 14.0 mm',
+    specs: ['TC4427 1.5 A dual driver (25 ns switching)', 'IRLZ44N 55 V / 47 A / 22 mOhm logic-level MOSFETs', '0.1 Ohm 2W shunt + INA180A1 current monitor'],
+    powerRail: '12V_BUS (MOSFETs/Driver), 5V_ANA (INA180A1)',
+    commBus: 'GPIO4/5 MCPWM input; AIN4 current sense output',
+    pinAssignments: ['U2.INA/INB <- GPIO4/5', 'Q1/Q2 Drain -> J_TX', 'U3.OUT -> ADS1256 AIN4'],
+    linkedWiringViews: ['Electromagnetic transmitter'],
+  },
+  {
+    id: 'RX_AFE',
+    label: 'RX Low-Noise AFE & 24-bit ADC',
+    bomRef: 'U4, U5, U6, U7, U8',
+    layer: 'electronics',
+    partNumber: 'TS5A3159 + INA826 + OPA2376 + ADS1256 + REF3025',
+    functionSummary: 'Time-gated analog blanking, 60 dB low-noise bandpass amplification (30 Hz - 5 kHz), and 24-bit 30 kSPS synchronous digitization.',
+    dimensionsMm: '42.0 x 34.0 x 9.0 mm',
+    specs: ['INA826 18 nV/sqrt(Hz) instrumentation amp (G=100)', 'OPA2376 Sallen-Key BPF + 10x stage', 'ADS1256 24-bit Delta-Sigma SPI ADC @ 30 kSPS'],
+    powerRail: '5V_ANA (from U14 TPS7A4700 4 uVrms LDO) + 3V3_DIG (ADS1256 DVDD)',
+    commBus: 'SPI2 (GPIO10-14, 21) + GPIO7 blanking gate',
+    pinAssignments: ['ADS1256 AIN0 <- RX_FILTERED_OUT', 'ADS1256 CS/MOSI/SCLK/MISO <- GPIO10-13'],
+    linkedWiringViews: ['Receiver amplifier', 'ESP32-to-sensor wiring'],
+  },
+  {
+    id: 'MAG_RM3100',
+    label: 'RM3100 3-Axis Magnetometer',
+    bomRef: 'U9',
+    layer: 'sensing',
+    partNumber: 'PNI RM3100 (SEN-MAG-3100)',
+    functionSummary: 'Measures 3-axis geomagnetic total & vector field anomalies inside non-magnetic POM-C boom, time-multiplexed during TX off-windows.',
+    dimensionsMm: '26.0 x 26.0 x 6.0 mm',
+    specs: ['+/- 800 uT dynamic range, 13 nT resolution @ 200CC', 'Mounted 110 mm above TX coil pod inside POM-C tube', 'TX blanked during 15 ms magnetic window'],
+    powerRail: '3V3_DIG',
+    commBus: 'I2C (0x20) on GPIO8/9 + DRDY on GPIO16',
+    pinAssignments: ['U9.SDA/SCL -> GPIO8/9', 'U9.DRDY -> GPIO16'],
+    linkedWiringViews: ['Magnetometer'],
+  },
+  {
+    id: 'PRESSURE_KELLER',
+    label: 'Keller 7LD Pressure & Temp Transducer',
+    bomRef: 'U10, U11',
+    layer: 'sensing',
+    partNumber: 'KELLER 7LD-100bar + DS18B20 SS316L',
+    functionSummary: 'Measures hydrostatic depth (0-100 bar / ~1000 m transducer rating) and external seawater temperature.',
+    dimensionsMm: 'Ø 19.0 x 42.0 mm bulkhead',
+    specs: ['Keller 7LD: 0-100 bar, +/-0.1% FS, SS316L wetted, I2C 0x40', 'DS18B20 SS316L probe: -55 to +125 C, 1-Wire', 'MS5837-30BA supported only for <=300 m shelf profile'],
+    powerRail: '3V3_DIG',
+    commBus: 'I2C (0x40) + 1-Wire (GPIO15)',
+    pinAssignments: ['U10.SDA/SCL -> GPIO8/9', 'U11.DQ -> GPIO15'],
+    linkedWiringViews: ['Pressure and temperature sensors'],
+  },
+  {
+    id: 'DATA_LOGGER',
+    label: 'MicroSD & DS3231 RTC Logger',
+    bomRef: 'J_SD, U12',
+    layer: 'electronics',
+    partNumber: 'Hirose DM3AT-SF-PEJM5 + DS3231SN#',
+    functionSummary: 'Stores deterministic CSV/binary telemetry packets with +/-2 ppm TCXO UTC timestamps.',
+    dimensionsMm: '18.0 x 16.0 x 4.5 mm',
+    specs: ['32 GB Industrial MicroSD on dedicated SPI3 bus', 'DS3231 TCXO RTC with CR1220 backup cell', 'Logs EM, Mag, Depth, Temp, Battery, Sensor State'],
+    powerRail: '3V3_DIG + VBAT_RTC (CR1220)',
+    commBus: 'SPI3 (GPIO38-42) + I2C (0x68)',
+    pinAssignments: ['J_SD -> GPIO38-42', 'U12 -> GPIO8/9'],
+    linkedWiringViews: ['Data logging'],
+  },
+  {
+    id: 'PRESSURE_HOUSING',
+    label: '6061-T6 Pressure Housing & O-Ring Seals',
+    bomRef: 'MECH1',
+    layer: 'mechanical',
+    partNumber: 'ABYSS-MECH-REV1 (6061-T6 + Viton AS568-256)',
+    functionSummary: 'Cylindrical pressure-resistant enclosure with dual radial Viton O-ring grooves on removable top and bottom end-caps.',
+    dimensionsMm: '168 mm OD x 148 mm ID x 360 mm L (10 mm wall)',
+    specs: ['6061-T6 Anodized Aluminum conceptual ~65 bar envelope (untested)', 'Ti-6Al-4V Grade 5 optional deep-ocean upgrade path', 'Dual Viton FKM AS568-256 O-rings per end-cap'],
+    powerRail: 'N/A (Sacrificial Zn anode bonded)',
+    commBus: 'SubConn MCBH6M 6-pin wet-mateable bulkhead',
+    pinAssignments: ['Top Cap: Lifting Eye + SubConn MCBH6M', 'Bottom Cap: Keller 7LD + Temp + Coil Penetrators'],
+    linkedWiringViews: ['External connectors'],
+  },
+  {
+    id: 'LANDING_SKID',
+    label: 'SS316 Landing Skid & Coil Pod Frame',
+    bomRef: 'MECH-SKID',
+    layer: 'mechanical',
+    partNumber: 'ABYSS-SKID-SS316 + POM-C Pod',
+    functionSummary: '3-legged splayed SS316 seabed landing frame with protective HDPE coil bumper ring and non-magnetic POM-C isolation boom.',
+    dimensionsMm: 'Ø 420 mm footprint x 680 mm total height',
+    specs: ['3-leg SS316 tubular landing frame for seabed stability', 'HDPE protective bumper ring around potted TX/RX coil pod', 'Top SS316 M12 recovery bail for vessel crane/winch tether'],
+    powerRail: 'N/A',
+    commBus: 'Mechanical structural frame',
+    pinAssignments: ['110 mm POM-C isolation boom separates RM3100 from TX coil'],
+    linkedWiringViews: ['Complete circuit'],
+  },
+];

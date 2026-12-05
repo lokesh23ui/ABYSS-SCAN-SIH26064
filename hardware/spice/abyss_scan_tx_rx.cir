@@ -1,0 +1,58 @@
+* ABYSS-SCAN (SIH26064) — SPICE Netlist: EM Transmitter Driver, Coil Coupling & Receiver AFE
+* Compatible with ngspice 38+ / LTSpice
+* Note: Eddy-current seabed target response is represented by coupled secondary RL loop (L_TGT, R_TGT, K_TGT).
+
+.title ABYSS-SCAN EM TX-RX Analog Front-End Testbench
+
+* --- Power Supplies ---
+V_BAT   12V_BUS 0 DC 12.8
+V_5V    5V_ANA  0 DC 5.0
+V_REF   VREF2V5 0 DC 2.5
+
+* --- ESP32-S3 MCPWM Drive & RX Blanking Gate (f = 500 Hz example) ---
+V_PWMA  TX_PWM_A 0 PULSE(0 3.3 0 50n 50n 950u 2000u)
+V_PWMB  TX_PWM_B 0 PULSE(0 3.3 1000u 50n 50n 950u 2000u)
+V_BLANK RX_BLANK 0 PULSE(0 3.3 0 50n 50n 80u 1000u)
+
+* --- Push-Pull TX Driver & Coil (L_TX = 4.8mH, R_DC = 2.6 Ohm, Shunt = 0.1 Ohm) ---
+S_Q1 TX_LEG_A TX_SHUNT TX_PWM_A 0 SW_MOSFET
+S_Q2 TX_LEG_B TX_SHUNT TX_PWM_B 0 SW_MOSFET
+R_SHUNT TX_SHUNT 0 0.1
+L_TXA 12V_BUS TX_LEG_A 1.2m
+L_TXB 12V_BUS TX_LEG_B 1.2m
+R_TXA 12V_BUS TX_LEG_A 1.3
+R_TXB 12V_BUS TX_LEG_B 1.3
+
+* --- Conductive Seafloor Target Loop (Equivalent Eddy-Current Ring) ---
+L_TGT TGT_N1 0 120u
+R_TGT TGT_N1 0 0.45
+K_TX_TGT L_TXA L_TGT 0.018
+K_TGT_RX L_TGT L_RX  0.022
+K_DIRECT L_TXA L_RX  0.002
+
+* --- Receiver Coil (L_RX = 18.5mH, R_DC = 14.2 Ohm) + Input Clamping + Blanking Switch ---
+L_RX RX_RAW VREF2V5 18.5m
+R_RX RX_RAW RX_COIL 14.2
+R_IN RX_COIL RX_NODE 100
+D_CLMP1 RX_NODE 5V_ANA D_CLAMP
+D_CLMP2 0 RX_NODE D_CLAMP
+S_BLK RX_NODE VREF2V5 RX_BLANK 0 SW_BLANK
+
+* --- Instrumentation Amplifier Behavioral Stage (INA826 G = 100 = 40 dB) ---
+E_INA826 AMP1_OUT VREF2V5 RX_NODE VREF2V5 100.0
+R_AMP1 AMP1_OUT FLT_IN 1k
+
+* --- 2nd-Order Active Band-Pass Filter (HPF ~30 Hz, LPF ~5 kHz) + 10x Gain ---
+C_HP1 FLT_IN HP_NODE 4.7u
+R_HP1 HP_NODE VREF2V5 1.1k
+R_LP1 HP_NODE LP_NODE 3.3k
+C_LP1 LP_NODE VREF2V5 10n
+E_GAIN2 ADC_AIN0 VREF2V5 LP_NODE VREF2V5 10.0
+
+.model SW_MOSFET SW(Vt=1.65 Ron=0.022 Roff=1e6)
+.model SW_BLANK  SW(Vt=1.65 Ron=0.9 Roff=1e7)
+.model D_CLAMP   D(Is=1e-9 Rs=1.0 Bv=5.5)
+
+.tran 10u 10m 0 10u
+.print tran V(TX_SHUNT) V(RX_NODE) V(AMP1_OUT) V(ADC_AIN0)
+.end

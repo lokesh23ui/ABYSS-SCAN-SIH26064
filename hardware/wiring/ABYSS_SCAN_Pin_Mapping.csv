@@ -1,0 +1,52 @@
+id,view,src_comp,src_pin,dst_comp,dst_pin,signal,interface,color,voltage,direction
+W01,Power distribution,BT1 (4S2P LiFePO4),PACK+,F1 (10A Fuse),IN,VBAT_RAW,Power DC,Red,12.8V nom (10-14.6V),Output
+W02,Power distribution,F1 (10A Fuse),OUT,U15 (INA226),IN+ / VBUS,VBAT_FUSED,Power DC,Red,12.8V,Power
+W03,Power distribution,U15 (INA226 Shunt),OUT-,PWR_BUS (12V_BUS),12V_MAIN,12V_BUS,Power DC,Red,12.8V,Power
+W04,Power distribution,PWR_BUS (12V_BUS),12V_MAIN,U13 (TPS563200),VIN (Pin 3),12V_BUS,Power DC,Red,12.8V,Input
+W05,Power distribution,U13 (TPS563200),VOUT (3.3V),U1 (ESP32-S3),3V3,3V3_DIG,Power DC,Red,3.3V,Power
+W06,Power distribution,U13 (TPS563200),VOUT (3.3V),U9/U10/U12/J_SD/U16,VCC / VDD,3V3_DIG,Power DC,Red,3.3V,Power
+W07,Power distribution,PWR_BUS (12V_BUS),12V_MAIN,U14 (TPS7A4700),IN (via 6.5V pre-reg),6V5_PRE,Power DC,Red,6.5V,Input
+W08,Power distribution,U14 (TPS7A4700),OUT (5.0V),U5/U6/U7/U8 (RX AFE),AVDD (+5V),5V_ANA,Analog Power,Red,5.0V,Power
+W09,Power distribution,BT1 (4S2P LiFePO4),PACK-,STAR_GND,PGND/DGND/AGND,GND,Ground Return,Black,0V,Bidirectional
+W10,Power distribution,U1 (ESP32-S3),GPIO2 (ADC1_CH1),R_VDIV (100k/22k),MID,BATT_VSENSE,Analog ADC,Yellow,0-2.63V,Input
+W11,Electromagnetic transmitter,U1 (ESP32-S3),GPIO4,U2 (TC4427),INA (Pin 2),TX_PWM_A,MCPWM,Purple,3.3V,Output
+W12,Electromagnetic transmitter,U1 (ESP32-S3),GPIO5,U2 (TC4427),INB (Pin 4),TX_PWM_B,MCPWM,Purple,3.3V,Output
+W13,Electromagnetic transmitter,U1 (ESP32-S3),GPIO6,Q_EN (High-side Enable),GATE_CTRL,TX_ENABLE,GPIO Digital,Blue,3.3V,Output
+W14,Electromagnetic transmitter,U2 (TC4427),OUTA (Pin 7),Q1 (IRLZ44N),GATE (via 10R),GATE_A_12V,Gate Drive,Orange,12V,Output
+W15,Electromagnetic transmitter,U2 (TC4427),OUTB (Pin 5),Q2 (IRLZ44N),GATE (via 10R),GATE_B_12V,Gate Drive,Orange,12V,Output
+W16,Electromagnetic transmitter,Q1 (IRLZ44N),DRAIN,L_TX (TX Coil),TX_LEG_A,TX_COIL_A,Coil Drive,Orange,0-24V sw,Output
+W17,Electromagnetic transmitter,Q2 (IRLZ44N),DRAIN,L_TX (TX Coil),TX_LEG_B,TX_COIL_B,Coil Drive,Orange,0-24V sw,Output
+W18,Electromagnetic transmitter,PWR_BUS (12V_BUS),12V_TX,L_TX (TX Coil),CENTER_TAP,12V_TX_CT,Coil Power,Red,12.8V,Power
+W19,Electromagnetic transmitter,Q1/Q2 (Sources),SOURCE,R_TX_SHUNT (0.1R),SENSE+,TX_ISENSE_NODE,Current Sense,Yellow,0-0.5V,Output
+W20,Electromagnetic transmitter,U3 (INA180A1),OUT (Pin 1),U7 (ADS1256),AIN4,TX_CURR_MON,Analog,Yellow,0-5.0V,Input
+W21,Receiver amplifier,L_RX (RX Coil),RX+,D_PROT / U4 (TS5A3159),COM / NO,RX_RAW+,Low-Level Analog,Yellow,uV-mV,Input
+W22,Receiver amplifier,L_RX (RX Coil),RX-,U8 (REF3025),VREF_2V5,VREF_2V5_BIAS,Analog Ref,Yellow,2.500V,Reference
+W23,Receiver amplifier,U1 (ESP32-S3),GPIO7,U4 (TS5A3159),IN (Pin 6),RX_BLANK_GATE,Timing Gate,Purple,3.3V,Output
+W24,Receiver amplifier,U4 (TS5A3159),NC (Unblanked),U5 (INA826),+IN (Pin 3),RX_GATED+,Analog,Yellow,2.5V +/- mV,Input
+W25,Receiver amplifier,U5 (INA826),VOUT (Pin 6),U6A (OPA2376 ChA),+IN (Sallen-Key BPF),RX_AMP1_40DB,Analog,Yellow,0.1-4.9V,Output
+W26,Receiver amplifier,U6B (OPA2376 ChB),OUT2 (Pin 7),U7 (ADS1256),AIN0,RX_FILTERED_OUT,Analog,Yellow,0.1-4.9V,Input
+W27,Receiver amplifier,U8 (REF3025),OUT (2.500V),U7 (ADS1256),VREFP / AIN1,VREF_2V5,Precision Ref,Yellow,2.500V,Reference
+W28,ESP32-to-sensor wiring,U1 (ESP32-S3),GPIO10,U7 (ADS1256),CS (Pin 23),ADC_CS,SPI2 CS,Blue,3.3V,Output
+W29,ESP32-to-sensor wiring,U1 (ESP32-S3),GPIO11,U7 (ADS1256),DIN (Pin 25),ADC_MOSI,SPI2,Green,3.3V,Output
+W30,ESP32-to-sensor wiring,U1 (ESP32-S3),GPIO12,U7 (ADS1256),SCLK (Pin 24),ADC_SCLK,SPI2,Green,3.3V,Output
+W31,ESP32-to-sensor wiring,U7 (ADS1256),DOUT (Pin 26),U1 (ESP32-S3),GPIO13,ADC_MISO,SPI2,Green,3.3V,Input
+W32,ESP32-to-sensor wiring,U7 (ADS1256),DRDY (Pin 21),U1 (ESP32-S3),GPIO14,ADC_DRDY_INT,Interrupt,Blue,3.3V,Input
+W33,ESP32-to-sensor wiring,U1 (ESP32-S3),GPIO21,U7 (ADS1256),SYNC/PWDN,ADC_SYNC_RST,GPIO Digital,Blue,3.3V,Output
+W34,Magnetometer,U1 (ESP32-S3),GPIO8,U9 (RM3100),SDA (Pin 4),I2C_SDA,I2C (0x20),Green,3.3V,Bidirectional
+W35,Magnetometer,U1 (ESP32-S3),GPIO9,U9 (RM3100),SCL (Pin 5),I2C_SCL,I2C (0x20),Green,3.3V,Output
+W36,Magnetometer,U9 (RM3100),DRDY (Pin 7),U1 (ESP32-S3),GPIO16,MAG_DRDY,Interrupt,Blue,3.3V,Input
+W37,Pressure and temperature sensors,U1 (ESP32-S3),GPIO8,U10 (Keller 7LD),SDA,I2C_SDA,I2C (0x40),Green,3.3V,Bidirectional
+W38,Pressure and temperature sensors,U1 (ESP32-S3),GPIO9,U10 (Keller 7LD),SCL,I2C_SCL,I2C (0x40),Green,3.3V,Output
+W39,Pressure and temperature sensors,U11 (DS18B20),DQ (4.7k pullup),U1 (ESP32-S3),GPIO15,TEMP_1WIRE,1-Wire,Green,3.3V,Bidirectional
+W40,Data logging,U1 (ESP32-S3),GPIO8 / GPIO9,U12 (DS3231),SDA / SCL,I2C_SDA / SCL,I2C (0x68),Green,3.3V,Bidirectional
+W41,Power distribution,U1 (ESP32-S3),GPIO8 / GPIO9,U15 (INA226),SDA / SCL,I2C_SDA / SCL,I2C (0x44),Green,3.3V,Bidirectional
+W42,Data logging,U1 (ESP32-S3),GPIO38,J_SD (MicroSD),CS (Pin 2),SD_CS,SPI3 CS,Blue,3.3V,Output
+W43,Data logging,U1 (ESP32-S3),GPIO39,J_SD (MicroSD),DI/MOSI (Pin 3),SD_MOSI,SPI3,Green,3.3V,Output
+W44,Data logging,U1 (ESP32-S3),GPIO40,J_SD (MicroSD),SCLK (Pin 5),SD_SCLK,SPI3,Green,3.3V,Output
+W45,Data logging,J_SD (MicroSD),DO/MISO (Pin 7),U1 (ESP32-S3),GPIO41,SD_MISO,SPI3,Green,3.3V,Input
+W46,Data logging,J_SD (MicroSD),CD (Pin 9),U1 (ESP32-S3),GPIO42,SD_DETECT,GPIO Digital,Blue,3.3V,Input
+W47,External connectors,U1 (ESP32-S3),GPIO17,U16 (MAX3485),DI (Pin 4),UART1_TX,UART,Green,3.3V,Output
+W48,External connectors,U16 (MAX3485),RO (Pin 1),U1 (ESP32-S3),GPIO18,UART1_RX,UART,Green,3.3V,Input
+W49,External connectors,U1 (ESP32-S3),GPIO47,U16 (MAX3485),DE / RE,RS485_DIR,GPIO Digital,Blue,3.3V,Output
+W50,External connectors,U16 (MAX3485),A / B,J_UMB (SubConn 6P),Pin 3 / Pin 4,RS485_A / B,RS-485 Diff,Green,+/-5V diff,Bidirectional
+W51,External connectors,J_UMB (SubConn 6P),Pin 1 / Pin 2,BT1 Charger Port,CHG+ / CHG-,CHG_14V6 / GND,Power Charge,Red,14.6V max,Input

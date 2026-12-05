@@ -1,0 +1,10 @@
+{
+  "em_sulphide_vs_bg": {
+    "sulphide": 22.808,
+    "bg": 0.515
+  },
+  "circuit_conductive_vs_no_target": {
+    "conductive_rms_mv": 2263.02,
+    "no_target_rms_mv": 186.09
+  }
+}

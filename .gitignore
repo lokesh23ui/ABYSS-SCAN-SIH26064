@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Environment & Hosting
+.env
+.env.*
+!.env.example
+.netlify/
+
+# IDE & OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated temporary artifacts
+*.log
+*.tmp

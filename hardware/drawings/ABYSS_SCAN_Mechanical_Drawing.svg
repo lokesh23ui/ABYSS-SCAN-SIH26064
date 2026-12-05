@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 820" width="1100" height="820">
+  <rect width="1100" height="820" fill="#061224"/>
+  <rect x="20" y="20" width="1060" height="780" fill="none" stroke="#1e4976" stroke-width="2"/>
+  <text x="40" y="55" fill="#38bdf8" font-family="monospace" font-size="20" font-weight="bold">ABYSS-SCAN (SIH26064) — MECHANICAL CROSS-SECTION &amp; GENERAL ARRANGEMENT</text>
+  <text x="40" y="78" fill="#94a3b8" font-family="monospace" font-size="12">UNITS: mm | HOUSING: 6061-T6 ANODIZED AL (CONCEPTUAL) | SEALS: 2x VITON AS568-256 | UNTESTED VIRTUAL CAD</text>
+
+  <!-- Centerline -->
+  <line x1="340" y1="110" x2="340" y2="740" stroke="#334155" stroke-dasharray="10,5,2,5" stroke-width="1.5"/>
+
+  <!-- Recovery Bail (Z=629..680 -> y=170..120) -->
+  <circle cx="340" cy="142" r="22" fill="none" stroke="#cbd5e1" stroke-width="6"/>
+  <rect x="324" y="162" width="32" height="12" fill="#94a3b8"/>
+
+  <!-- SubConn Bulkhead -->
+  <rect x="366" y="150" width="20" height="28" fill="#f59e0b" stroke="#fbbf24"/>
+
+  <!-- Top End Cap (Z=607..629 -> y=174..196) -->
+  <rect x="256" y="174" width="168" height="22" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="266" y="196" width="148" height="18" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/>
+  <!-- Top O-rings -->
+  <circle cx="265" cy="202" r="3" fill="#22c55e"/>
+  <circle cx="415" cy="202" r="3" fill="#22c55e"/>
+  <circle cx="265" cy="209" r="3" fill="#22c55e"/>
+  <circle cx="415" cy="209" r="3" fill="#22c55e"/>
+
+  <!-- Pressure Cylinder Walls (Z=247..607 -> y=196..536) -->
+  <rect x="256" y="196" width="10" height="340" fill="#0f2942" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="414" y="196" width="10" height="340" fill="#0f2942" stroke="#38bdf8" stroke-width="1.5"/>
+  <!-- Internal Cavity -->
+  <rect x="266" y="214" width="148" height="304" fill="#091a30"/>
+
+  <!-- Main PCB Tray + ESP32-S3 (y=245..310) -->
+  <rect x="280" y="255" width="120" height="4" fill="#10b981"/>
+  <rect x="292" y="238" width="60" height="16" fill="#1e293b" stroke="#34d399"/>
+  <rect x="360" y="241" width="32" height="13" fill="#334155" stroke="#eab308"/>
+
+  <!-- 4S2P LiFePO4 Battery Pack (y=340..470) -->
+  <rect x="302" y="345" width="76" height="130" fill="#1d4ed8" fill-opacity="0.45" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="340" y="415" fill="#e2e8f0" font-family="monospace" font-size="11" text-anchor="middle">4S2P LiFePO4</text>
+  <text x="340" y="430" fill="#93c5fd" font-family="monospace" font-size="10" text-anchor="middle">12.8V 6.0Ah</text>
+
+  <!-- Bottom End Cap (y=536..558) -->
+  <rect x="266" y="518" width="148" height="18" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/>
+  <rect x="256" y="536" width="168" height="22" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5"/>
+  <circle cx="265" cy="526" r="3" fill="#22c55e"/>
+  <circle cx="415" cy="526" r="3" fill="#22c55e"/>
+
+  <!-- Non-magnetic POM-C Boom + RM3100 Magnetometer (y=558..640) -->
+  <rect x="298" y="558" width="84" height="82" fill="#1e293b" fill-opacity="0.6" stroke="#64748b"/>
+  <rect x="325" y="576" width="30" height="10" fill="#a855f7"/>
+  <!-- Keller 7LD & Temp Probe -->
+  <rect x="275" y="558" width="14" height="30" fill="#06b6d4"/>
+  <rect x="392" y="558" width="8" height="26" fill="#ec4899"/>
+
+  <!-- Lower Coaxial EM Coil Pod (y=640..688) -->
+  <rect x="245" y="640" width="190" height="48" rx="6" fill="#0f172a" stroke="#f97316" stroke-width="1.5"/>
+  <!-- TX Coil -->
+  <rect x="260" y="652" width="14" height="24" fill="#ea580c"/>
+  <rect x="406" y="652" width="14" height="24" fill="#ea580c"/>
+  <!-- RX Coil -->
+  <rect x="285" y="655" width="10" height="18" fill="#eab308"/>
+  <rect x="385" y="655" width="10" height="18" fill="#eab308"/>
+
+  <!-- Landing Skid Legs & Seabed Line (y=720) -->
+  <line x1="256" y1="548" x2="155" y2="710" stroke="#94a3b8" stroke-width="8"/>
+  <line x1="424" y1="548" x2="525" y2="710" stroke="#94a3b8" stroke-width="8"/>
+  <rect x="135" y="710" width="40" height="10" fill="#cbd5e1"/>
+  <rect x="505" y="710" width="40" height="10" fill="#cbd5e1"/>
+  <line x1="90" y1="720" x2="590" y2="720" stroke="#475569" stroke-width="2" stroke-dasharray="6,4"/>
+
+  <!-- Dimension Callouts -->
+  <line x1="256" y1="100" x2="424" y2="100" stroke="#38bdf8" stroke-width="1"/>
+  <text x="340" y="94" fill="#38bdf8" font-family="monospace" font-size="12" text-anchor="middle">OD 168.0 mm (ID 148.0 mm, Wall 10.0 mm)</text>
+
+  <line x1="135" y1="755" x2="545" y2="755" stroke="#38bdf8" stroke-width="1"/>
+  <text x="340" y="772" fill="#38bdf8" font-family="monospace" font-size="12" text-anchor="middle">LANDING SKID FOOTPRINT: Ø 420.0 mm</text>
+
+  <line x1="590" y1="120" x2="590" y2="720" stroke="#38bdf8" stroke-width="1"/>
+  <text x="605" y="420" fill="#38bdf8" font-family="monospace" font-size="12">TOTAL H: 680 mm</text>
+
+  <!-- Engineering Callout Table -->
+  <g font-family="monospace" font-size="12" fill="#e2e8f0">
+    <text x="640" y="145" fill="#38bdf8" font-weight="bold">COMPONENT CALLOUTS</text>
+    <text x="640" y="175">1. Recovery Eye (SS316 M12) &amp; SubConn MCBH6M</text>
+    <text x="640" y="202">2. Top End-Cap + Dual Viton AS568-256 O-Rings</text>
+    <text x="640" y="230">3. Main 4-Layer PCB (120x95 mm) + ESP32-S3</text>
+    <text x="640" y="258">4. RX AFE (INA826 + OPA2376 + ADS1256 24-bit)</text>
+    <text x="640" y="286">5. TX Stage (TC4427 + 2x IRLZ44N MOSFETs)</text>
+    <text x="640" y="314">6. 4S2P LiFePO4 Battery Pack (12.8V, 6.0Ah)</text>
+    <text x="640" y="342">7. 6061-T6 Pressure Cylinder (L=360 mm)</text>
+    <text x="640" y="370">8. Keller 7LD Pressure Transducer (0-100 bar)</text>
+    <text x="640" y="398">9. DS18B20 SS316L Water Temp Thermowell</text>
+    <text x="640" y="426">10. POM-C Isolation Boom + RM3100 Mag (110mm sep)</text>
+    <text x="640" y="454">11. EM TX Coil (OD 160mm, 120T, 4.8mH)</text>
+    <text x="640" y="482">12. EM RX Coil (OD 110mm, 280T, 18.5mH)</text>
+    <text x="640" y="510">13. 3-Leg SS316 Seabed Skid + HDPE Bumper</text>
+  </g>
+</svg>

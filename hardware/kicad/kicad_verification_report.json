@@ -1,0 +1,33 @@
+{
+  "tool": "ABYSS-SCAN Programmatic KiCad S-Expression Verifier",
+  "kicad_cli_installed": false,
+  "limitation_note": "KiCad desktop/CLI is not installed in the host environment; structural ERC/DRC checks were performed programmatically on the native S-expression files. Clean programmatic checks do not guarantee physical PCB manufacturability or electrical functionality without KiCad GUI/CLI inspection and bench prototyping.",
+  "files_verified": {
+    "kicad_pro": true,
+    "kicad_sch": true,
+    "kicad_pcb": true
+  },
+  "erc": {
+    "component_count": 31,
+    "total_pins": 160,
+    "mapped_pins": 160,
+    "unmapped_pins": [],
+    "missing_power_rails": [],
+    "single_node_nets": [],
+    "status": "PASS_STRUCTURAL"
+  },
+  "drc": {
+    "board_dimensions_mm": "120.0 x 95.0 (4-Layer FR4)",
+    "min_track_width_mm": 0.15,
+    "min_clearance_mm": 0.15,
+    "footprint_count": 35,
+    "pad_count": 164,
+    "routed_copper_segments": 178,
+    "vias": 16,
+    "copper_zones": [
+      "GND",
+      "3V3_DIG"
+    ],
+    "status": "PASS_STRUCTURAL"
+  }
+}
